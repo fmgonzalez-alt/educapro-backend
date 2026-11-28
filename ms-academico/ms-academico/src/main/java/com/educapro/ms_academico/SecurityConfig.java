@@ -31,6 +31,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/certificados/verificar/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/calificaciones/**", "/api/asistencia/**").hasAnyRole("DOCENTE", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/calificaciones/**", "/api/asistencia/**").hasAnyRole("DOCENTE", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/certificados/**").hasAnyRole("DOCENTE", "ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/inscripciones/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
