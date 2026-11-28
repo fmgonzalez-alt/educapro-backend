@@ -30,10 +30,10 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/cursos", "/api/cursos/{id}").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/cursos/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/cursos/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/cursos/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/cursos", "/api/v1/cursos/{id}").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/cursos/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/cursos/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/cursos/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

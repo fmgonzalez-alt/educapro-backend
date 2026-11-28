@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping("/api/v1/usuarios")
 @CrossOrigin(origins = "*")
 @Tag(name = "Usuarios y Autenticación", description = "Gestión de usuarios, roles y generación de tokens JWT")
 public class UsuarioController {
@@ -77,7 +77,6 @@ public class UsuarioController {
                     Map<String, Object> respuesta = new HashMap<>();
                     respuesta.put("token", token);
                     respuesta.put("usuario", usuario);
-                    // También incluimos los campos directos para compatibilidad con el frontend
                     respuesta.put("idUsuario", usuario.getIdUsuario());
                     respuesta.put("nombre", usuario.getNombre());
                     respuesta.put("apellido", usuario.getApellido());

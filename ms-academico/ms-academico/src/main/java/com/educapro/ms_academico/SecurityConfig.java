@@ -30,11 +30,11 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/certificados/verificar/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/calificaciones/**", "/api/asistencia/**").hasAnyRole("DOCENTE", "ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/calificaciones/**", "/api/asistencia/**").hasAnyRole("DOCENTE", "ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/certificados/**").hasAnyRole("DOCENTE", "ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/inscripciones/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/certificados/verificar/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/calificaciones/**", "/api/v1/asistencia/**").hasAnyRole("DOCENTE", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/calificaciones/**", "/api/v1/asistencia/**").hasAnyRole("DOCENTE", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/v1/certificados/**").hasAnyRole("DOCENTE", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/inscripciones/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
