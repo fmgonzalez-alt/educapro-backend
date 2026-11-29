@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface CursoRepository extends JpaRepository<Curso, Long> {
+    boolean existsByCodigo(String codigo);
     Optional<Curso> findByCodigo(String codigo);
     List<Curso> findByIdDocente(Long idDocente);
     List<Curso> findByIdEstado(Integer idEstado);

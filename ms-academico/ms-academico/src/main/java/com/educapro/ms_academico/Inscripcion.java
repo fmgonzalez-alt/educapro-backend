@@ -28,5 +28,5 @@ public class Inscripcion {
     private BigDecimal montoPagado = BigDecimal.ZERO;
 
     @Column(name = "id_estado", nullable = false)
-    private Integer idEstado = 3;
+    private Integer idEstado = 1;
 }

@@ -5,4 +5,5 @@ import java.util.List;
 
 public interface CalificacionRepository extends JpaRepository<Calificacion, Long> {
     List<Calificacion> findByIdInscripcion(Long idInscripcion);
+    List<Calificacion> findByIdInscripcionIn(List<Long> ids);
 }

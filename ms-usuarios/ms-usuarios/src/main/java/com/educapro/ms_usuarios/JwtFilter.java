@@ -15,6 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.Collections;
 
+/** Lee el header Authorization: Bearer <token>, valida la firma/expiracion y carga rol e id en el contexto de seguridad. */
 @Component
 public class JwtFilter extends OncePerRequestFilter {
 
@@ -31,18 +32,16 @@ public class JwtFilter extends OncePerRequestFilter {
             String token = authHeader.substring(7);
             if (jwtUtil.validarToken(token)) {
                 Claims claims = jwtUtil.extraerClaims(token);
-                String email = claims.getSubject();
                 String rol = claims.get("rol", String.class);
+                Object id = claims.get("idUsuario");
 
                 UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        email,
-                        null,
-                        Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + (rol != null ? rol.toUpperCase() : "ESTUDIANTE")))
-                );
+                        claims.getSubject(), null,
+                        Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + (rol != null ? rol.toUpperCase() : "ESTUDIANTE"))));
+                auth.setDetails(id instanceof Number ? ((Number) id).longValue() : null);
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
         }
-
         filterChain.doFilter(request, response);
     }
 }

@@ -1,110 +1,211 @@
 package com.educapro.ms_academico;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
-import java.util.UUID;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1")
-@CrossOrigin(origins = "*")
 public class AcademicoController {
 
-    @Autowired private InscripcionRepository inscripcionRepo;
-    @Autowired private AsistenciaRepository asistenciaRepo;
-    @Autowired private CalificacionRepository calificacionRepo;
-    @Autowired private CertificadoRepository certificadoRepo;
+    @Autowired private AcademicoService service;
 
-    // --- INSCRIPCIONES ---
+    // ===================== INSCRIPCIONES =====================
+    @Tag(name = "Inscripciones")
     @GetMapping("/inscripciones")
-    public List<Inscripcion> listarInscripciones() {
-        return inscripcionRepo.findAll();
-    }
+    @Operation(summary = "Listar todas las inscripciones (ADMIN/DOCENTE)")
+    public List<Inscripcion> listarInscripciones() { return service.listarInscripciones(); }
 
+    @Tag(name = "Inscripciones")
+    @GetMapping("/inscripciones/mis")
+    @Operation(summary = "Inscripciones del usuario autenticado")
+    public List<Inscripcion> misInscripciones(Authentication auth) { return service.inscripcionesDeEstudiante(uid(auth)); }
+
+    @Tag(name = "Inscripciones")
     @GetMapping("/inscripciones/estudiante/{idEstudiante}")
-    public List<Inscripcion> inscripcionesPorEstudiante(@PathVariable Long idEstudiante) {
-        return inscripcionRepo.findByIdEstudiante(idEstudiante);
+    @Operation(summary = "Inscripciones de un estudiante (personal o el mismo estudiante)")
+    public List<Inscripcion> porEstudiante(@PathVariable Long idEstudiante, Authentication auth) {
+        if (!esStaff(auth) && !idEstudiante.equals(uid(auth))) throw new AccessDeniedException("Sin permisos");
+        return service.inscripcionesDeEstudiante(idEstudiante);
     }
 
+    @Tag(name = "Inscripciones")
     @GetMapping("/inscripciones/curso/{idCurso}")
-    public List<Inscripcion> inscripcionesPorCurso(@PathVariable Long idCurso) {
-        return inscripcionRepo.findByIdCurso(idCurso);
+    @Operation(summary = "Inscripciones de un curso (ADMIN/DOCENTE)")
+    public List<Inscripcion> porCurso(@PathVariable Long idCurso) { return service.inscripcionesDeCurso(idCurso); }
+
+    @Tag(name = "Inscripciones")
+    @GetMapping("/inscripciones/{id}")
+    @Operation(summary = "Detalle de una inscripcion (personal o propietario)")
+    public ResponseEntity<Inscripcion> inscripcionPorId(@PathVariable Long id, Authentication auth) {
+        return service.buscarInscripcion(id).map(i -> {
+            if (!esStaff(auth) && !i.getIdEstudiante().equals(uid(auth))) throw new AccessDeniedException("Sin permisos");
+            return ResponseEntity.ok(i);
+        }).orElse(ResponseEntity.notFound().build());
     }
 
+    @Tag(name = "Inscripciones")
     @PostMapping("/inscripciones")
-    public ResponseEntity<Inscripcion> crearInscripcion(@RequestBody Inscripcion ins) {
-        if (ins.getIdEstado() == null) ins.setIdEstado(3);
-        if (ins.getMontoPagado() == null) ins.setMontoPagado(BigDecimal.ZERO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(inscripcionRepo.save(ins));
+    @Operation(summary = "Crear inscripcion (el estudiante solo puede inscribirse a si mismo)")
+    public ResponseEntity<Inscripcion> crearInscripcion(@RequestBody Inscripcion ins, Authentication auth) {
+        if (!esStaff(auth)) ins.setIdEstudiante(uid(auth));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.crearInscripcion(ins));
     }
 
+    @Tag(name = "Inscripciones")
+    @PutMapping("/inscripciones/{id}")
+    @Operation(summary = "Actualizar inscripcion (ADMIN)")
+    public ResponseEntity<Inscripcion> actualizarInscripcion(@PathVariable Long id, @RequestBody Inscripcion ins) {
+        return service.actualizarInscripcion(id, ins).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    @Tag(name = "Inscripciones")
     @DeleteMapping("/inscripciones/{id}")
+    @Operation(summary = "Eliminar inscripcion (ADMIN)")
     public ResponseEntity<Void> eliminarInscripcion(@PathVariable Long id) {
-        if (!inscripcionRepo.existsById(id)) return ResponseEntity.notFound().build();
-        inscripcionRepo.deleteById(id);
-        return ResponseEntity.noContent().build();
+        return service.eliminarInscripcion(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
-    // --- ASISTENCIA ---
+    // ===================== ASISTENCIA =====================
+    @Tag(name = "Asistencia")
     @GetMapping("/asistencia")
-    public List<Asistencia> listarAsistencia() {
-        return asistenciaRepo.findAll();
-    }
+    @Operation(summary = "Listar asistencia (ADMIN/DOCENTE)")
+    public List<Asistencia> listarAsistencia() { return service.listarAsistencia(); }
 
+    @Tag(name = "Asistencia")
+    @GetMapping("/asistencia/mis")
+    @Operation(summary = "Asistencia del usuario autenticado")
+    public List<Asistencia> miAsistencia(Authentication auth) { return service.asistenciaDeEstudiante(uid(auth)); }
+
+    @Tag(name = "Asistencia")
     @GetMapping("/asistencia/inscripcion/{idInscripcion}")
-    public List<Asistencia> asistenciaPorInscripcion(@PathVariable Long idInscripcion) {
-        return asistenciaRepo.findByIdInscripcion(idInscripcion);
+    @Operation(summary = "Asistencia de una inscripcion (personal o propietario)")
+    public List<Asistencia> asistenciaPorInscripcion(@PathVariable Long idInscripcion, Authentication auth) {
+        verificarAcceso(auth, idInscripcion);
+        return service.asistenciaDeInscripcion(idInscripcion);
     }
 
+    @Tag(name = "Asistencia")
+    @GetMapping("/asistencia/inscripcion/{idInscripcion}/resumen")
+    @Operation(summary = "Porcentaje de asistencia de una inscripcion")
+    public Map<String, Object> resumenAsistencia(@PathVariable Long idInscripcion, Authentication auth) {
+        verificarAcceso(auth, idInscripcion);
+        return service.resumenAsistencia(idInscripcion);
+    }
+
+    @Tag(name = "Asistencia")
     @PostMapping("/asistencia")
-    public ResponseEntity<Asistencia> registrarAsistencia(@RequestBody Asistencia asistencia) {
-        if (asistencia.getPresente() == null) asistencia.setPresente(true);
-        return ResponseEntity.status(HttpStatus.CREATED).body(asistenciaRepo.save(asistencia));
+    @Operation(summary = "Registrar asistencia (ADMIN/DOCENTE)")
+    public ResponseEntity<Asistencia> registrarAsistencia(@RequestBody Asistencia a) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.registrarAsistencia(a));
     }
 
-    // --- CALIFICACIONES ---
+    @Tag(name = "Asistencia")
+    @PutMapping("/asistencia/{id}")
+    @Operation(summary = "Actualizar asistencia (ADMIN/DOCENTE)")
+    public ResponseEntity<Asistencia> actualizarAsistencia(@PathVariable Long id, @RequestBody Asistencia a) {
+        return service.actualizarAsistencia(id, a).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    @Tag(name = "Asistencia")
+    @DeleteMapping("/asistencia/{id}")
+    @Operation(summary = "Eliminar asistencia (ADMIN/DOCENTE)")
+    public ResponseEntity<Void> eliminarAsistencia(@PathVariable Long id) {
+        return service.eliminarAsistencia(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    // ===================== CALIFICACIONES =====================
+    @Tag(name = "Calificaciones")
     @GetMapping("/calificaciones")
-    public List<Calificacion> listarCalificaciones() {
-        return calificacionRepo.findAll();
-    }
+    @Operation(summary = "Listar calificaciones (ADMIN/DOCENTE)")
+    public List<Calificacion> listarCalificaciones() { return service.listarCalificaciones(); }
 
+    @Tag(name = "Calificaciones")
+    @GetMapping("/calificaciones/mis")
+    @Operation(summary = "Calificaciones del usuario autenticado")
+    public List<Calificacion> misCalificaciones(Authentication auth) { return service.calificacionesDeEstudiante(uid(auth)); }
+
+    @Tag(name = "Calificaciones")
     @GetMapping("/calificaciones/inscripcion/{idInscripcion}")
-    public List<Calificacion> calificacionesPorInscripcion(@PathVariable Long idInscripcion) {
-        return calificacionRepo.findByIdInscripcion(idInscripcion);
+    @Operation(summary = "Calificaciones de una inscripcion (personal o propietario)")
+    public List<Calificacion> calificacionesPorInscripcion(@PathVariable Long idInscripcion, Authentication auth) {
+        verificarAcceso(auth, idInscripcion);
+        return service.calificacionesDeInscripcion(idInscripcion);
     }
 
+    @Tag(name = "Calificaciones")
     @PostMapping("/calificaciones")
+    @Operation(summary = "Registrar calificaciones; calcula promedio y estado (ADMIN/DOCENTE)")
     public ResponseEntity<Calificacion> guardarCalificacion(@RequestBody Calificacion cal) {
-        if (cal.getNota1() != null && cal.getNota2() != null && cal.getNota3() != null) {
-            BigDecimal suma = cal.getNota1().add(cal.getNota2()).add(cal.getNota3());
-            cal.setPromedioFinal(suma.divide(BigDecimal.valueOf(3), 1, RoundingMode.HALF_UP));
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(calificacionRepo.save(cal));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.guardarCalificacion(cal));
     }
 
-    // --- CERTIFICADOS ---
+    @Tag(name = "Calificaciones")
+    @PutMapping("/calificaciones/{id}")
+    @Operation(summary = "Actualizar calificaciones y recalcular promedio (ADMIN/DOCENTE)")
+    public ResponseEntity<Calificacion> actualizarCalificacion(@PathVariable Long id, @RequestBody Calificacion cal) {
+        return service.actualizarCalificacion(id, cal).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    @Tag(name = "Calificaciones")
+    @DeleteMapping("/calificaciones/{id}")
+    @Operation(summary = "Eliminar calificacion (ADMIN/DOCENTE)")
+    public ResponseEntity<Void> eliminarCalificacion(@PathVariable Long id) {
+        return service.eliminarCalificacion(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    // ===================== CERTIFICADOS =====================
+    @Tag(name = "Certificados")
     @GetMapping("/certificados")
-    public List<Certificado> listarCertificados() {
-        return certificadoRepo.findAll();
-    }
+    @Operation(summary = "Listar certificados (ADMIN/DOCENTE)")
+    public List<Certificado> listarCertificados() { return service.listarCertificados(); }
 
+    @Tag(name = "Certificados")
+    @GetMapping("/certificados/mis")
+    @Operation(summary = "Certificados del usuario autenticado")
+    public List<Certificado> misCertificados(Authentication auth) { return service.certificadosDeEstudiante(uid(auth)); }
+
+    @Tag(name = "Certificados")
     @GetMapping("/certificados/verificar/{codigo}")
+    @Operation(summary = "Verificar certificado por codigo (publico)")
     public ResponseEntity<Certificado> verificarCertificado(@PathVariable String codigo) {
-        return certificadoRepo.findByCodigoVerificacion(codigo)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return service.verificar(codigo).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
+    @Tag(name = "Certificados")
     @PostMapping("/certificados")
+    @Operation(summary = "Emitir certificado a una inscripcion Aprobada (ADMIN/DOCENTE)")
     public ResponseEntity<Certificado> emitirCertificado(@RequestBody Certificado cert) {
-        if (cert.getCodigoVerificacion() == null || cert.getCodigoVerificacion().isBlank()) {
-            cert.setCodigoVerificacion("CERT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(certificadoRepo.save(cert));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.emitirCertificado(cert));
+    }
+
+    @Tag(name = "Certificados")
+    @DeleteMapping("/certificados/{id}")
+    @Operation(summary = "Eliminar certificado (ADMIN/DOCENTE)")
+    public ResponseEntity<Void> eliminarCertificado(@PathVariable Long id) {
+        return service.eliminarCertificado(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    // ===================== helpers de seguridad =====================
+    private Long uid(Authentication auth) { return (Long) auth.getDetails(); }
+
+    private boolean esStaff(Authentication auth) {
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_DOCENTE"));
+    }
+
+    /** Privacidad: un estudiante solo ve datos de SUS inscripciones. */
+    private void verificarAcceso(Authentication auth, Long idInscripcion) {
+        if (esStaff(auth)) return;
+        Inscripcion ins = service.buscarInscripcion(idInscripcion).orElseThrow(() -> new AccessDeniedException("Sin permisos"));
+        if (!ins.getIdEstudiante().equals(uid(auth))) throw new AccessDeniedException("Sin permisos");
     }
 }
