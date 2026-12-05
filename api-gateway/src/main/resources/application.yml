@@ -1,0 +1,508 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # CORS centralizado: el navegador solo habla con el gateway
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins:
+                  - http://localhost:5173
+                  - http://localhost:3000
+                allowed-methods: [GET, POST, PUT, DELETE, OPTIONS]
+                allowed-headers: ["*"]
+          # Los microservicios tambien responden cabeceras CORS: se deja solo una
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+
+          # ------------------------------------------------------------------
+          # ENDPOINTS ANONIMOS
+          # El frontend solo conoce codigos opacos (C001, C044...) y el verbo HTTP.
+          # Cada ruta acepta UN codigo + UN verbo y el gateway la traduce al
+          # microservicio y a la ruta real, que nunca llegan al navegador.
+          # Las rutas /interno/ de los microservicios NO se publican aqui.
+          # ------------------------------------------------------------------
+          routes:
+            # Iniciar sesion
+            - id: C001
+              uri: ${MS_AUTH_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/C001
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/auth/login
+
+            # Renovar token
+            - id: C002
+              uri: ${MS_AUTH_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/C002
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/auth/refresh
+
+            # Listar usuarios
+            - id: C010
+              uri: ${MS_USUARIOS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/C010
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/usuarios
+
+            # Ver usuario
+            - id: C011
+              uri: ${MS_USUARIOS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/C011/{id}
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/usuarios/{id}
+
+            # Registro de estudiante
+            - id: C012
+              uri: ${MS_USUARIOS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/C012
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/usuarios
+
+            # Crear usuario (admin)
+            - id: C013
+              uri: ${MS_USUARIOS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/C013
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/usuarios/admin
+
+            # Editar usuario
+            - id: C014
+              uri: ${MS_USUARIOS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/C014/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/usuarios/{id}
+
+            # Eliminar usuario
+            - id: C015
+              uri: ${MS_USUARIOS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/C015/{id}
+                - Method=DELETE
+              filters:
+                - SetPath=/api/v1/usuarios/{id}
+
+            # Usuarios por rol
+            - id: C016
+              uri: ${MS_USUARIOS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/C016/{rol}
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/usuarios/rol/{rol}
+
+            # Catalogo de cursos
+            - id: C020
+              uri: ${MS_CURSOS_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/C020
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/cursos
+
+            # Ver curso
+            - id: C021
+              uri: ${MS_CURSOS_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/C021/{id}
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/cursos/{id}
+
+            # Crear curso
+            - id: C022
+              uri: ${MS_CURSOS_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/C022
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/cursos
+
+            # Editar curso
+            - id: C023
+              uri: ${MS_CURSOS_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/C023/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/cursos/{id}
+
+            # Eliminar curso
+            - id: C024
+              uri: ${MS_CURSOS_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/C024/{id}
+                - Method=DELETE
+              filters:
+                - SetPath=/api/v1/cursos/{id}
+
+            # Docentes activos
+            - id: C030
+              uri: ${MS_DOCENTES_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/C030
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/docentes
+
+            # Carga academica
+            - id: C031
+              uri: ${MS_DOCENTES_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/C031
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/docentes/carga
+
+            # Mis cursos (docente)
+            - id: C032
+              uri: ${MS_DOCENTES_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/C032
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/docentes/mis-cursos
+
+            # Asignar curso a docente
+            - id: C033
+              uri: ${MS_DOCENTES_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/C033/{idDocente}/{idCurso}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/docentes/{idDocente}/cursos/{idCurso}
+
+            # Quitar curso a docente
+            - id: C034
+              uri: ${MS_DOCENTES_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/C034/{idDocente}/{idCurso}
+                - Method=DELETE
+              filters:
+                - SetPath=/api/v1/docentes/{idDocente}/cursos/{idCurso}
+
+            # Listar matriculas
+            - id: C040
+              uri: ${MS_MATRICULAS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/C040
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/inscripciones
+
+            # Mis matriculas
+            - id: C041
+              uri: ${MS_MATRICULAS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/C041
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/inscripciones/mis
+
+            # Matriculas de un curso
+            - id: C042
+              uri: ${MS_MATRICULAS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/C042/{idCurso}
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/inscripciones/curso/{idCurso}
+
+            # Cupos de un curso
+            - id: C043
+              uri: ${MS_MATRICULAS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/C043/{idCurso}
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/inscripciones/cupos/{idCurso}
+
+            # Comprar / matricularse
+            - id: C044
+              uri: ${MS_MATRICULAS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/C044
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/inscripciones
+
+            # Editar matricula
+            - id: C045
+              uri: ${MS_MATRICULAS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/C045/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/inscripciones/{id}
+
+            # Eliminar matricula
+            - id: C046
+              uri: ${MS_MATRICULAS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/C046/{id}
+                - Method=DELETE
+              filters:
+                - SetPath=/api/v1/inscripciones/{id}
+
+            # Listar pagos
+            - id: C050
+              uri: ${MS_PAGOS_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/v1/C050
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/pagos
+
+            # Mis pagos
+            - id: C051
+              uri: ${MS_PAGOS_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/v1/C051
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/pagos/mis
+
+            # Confirmar pago en efectivo
+            - id: C052
+              uri: ${MS_PAGOS_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/v1/C052/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/pagos/{id}/confirmar
+
+            # Listar devoluciones
+            - id: C060
+              uri: ${MS_DEVOLUCIONES_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/C060
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/devoluciones
+
+            # Mis devoluciones
+            - id: C061
+              uri: ${MS_DEVOLUCIONES_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/C061
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/devoluciones/mis
+
+            # Anular matricula (devolucion)
+            - id: C062
+              uri: ${MS_DEVOLUCIONES_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/C062
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/devoluciones
+
+            # Listar notas
+            - id: C070
+              uri: ${MS_CALIFICACIONES_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/C070
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/calificaciones
+
+            # Mis notas
+            - id: C071
+              uri: ${MS_CALIFICACIONES_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/C071
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/calificaciones/mis
+
+            # Registrar notas
+            - id: C072
+              uri: ${MS_CALIFICACIONES_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/C072
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/calificaciones
+
+            # Editar notas
+            - id: C073
+              uri: ${MS_CALIFICACIONES_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/C073/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/calificaciones/{id}
+
+            # Eliminar notas
+            - id: C074
+              uri: ${MS_CALIFICACIONES_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/C074/{id}
+                - Method=DELETE
+              filters:
+                - SetPath=/api/v1/calificaciones/{id}
+
+            # Listar asistencia
+            - id: C080
+              uri: ${MS_ASISTENCIA_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/C080
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/asistencia
+
+            # Mi asistencia
+            - id: C081
+              uri: ${MS_ASISTENCIA_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/C081
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/asistencia/mis
+
+            # Registrar asistencia
+            - id: C082
+              uri: ${MS_ASISTENCIA_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/C082
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/asistencia
+
+            # Editar asistencia
+            - id: C083
+              uri: ${MS_ASISTENCIA_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/C083/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/asistencia/{id}
+
+            # Eliminar asistencia
+            - id: C084
+              uri: ${MS_ASISTENCIA_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/C084/{id}
+                - Method=DELETE
+              filters:
+                - SetPath=/api/v1/asistencia/{id}
+
+            # Listar certificados
+            - id: C090
+              uri: ${MS_CERTIFICADOS_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/v1/C090
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/certificados
+
+            # Mis certificados
+            - id: C091
+              uri: ${MS_CERTIFICADOS_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/v1/C091
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/certificados/mis
+
+            # Verificar certificado
+            - id: C092
+              uri: ${MS_CERTIFICADOS_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/v1/C092/{codigo}
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/certificados/verificar/{codigo}
+
+            # Emitir certificado
+            - id: C093
+              uri: ${MS_CERTIFICADOS_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/v1/C093
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/certificados
+
+            # Eliminar certificado
+            - id: C094
+              uri: ${MS_CERTIFICADOS_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/v1/C094/{id}
+                - Method=DELETE
+              filters:
+                - SetPath=/api/v1/certificados/{id}
+
+            # Listar recuperaciones
+            - id: C100
+              uri: ${MS_RECUPERACIONES_URL:http://localhost:8091}
+              predicates:
+                - Path=/api/v1/C100
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/recuperaciones
+
+            # Mis recuperaciones
+            - id: C101
+              uri: ${MS_RECUPERACIONES_URL:http://localhost:8091}
+              predicates:
+                - Path=/api/v1/C101
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/recuperaciones/mis
+
+            # Solicitar recuperacion
+            - id: C102
+              uri: ${MS_RECUPERACIONES_URL:http://localhost:8091}
+              predicates:
+                - Path=/api/v1/C102
+                - Method=POST
+              filters:
+                - SetPath=/api/v1/recuperaciones
+
+            # Aprobar recuperacion
+            - id: C103
+              uri: ${MS_RECUPERACIONES_URL:http://localhost:8091}
+              predicates:
+                - Path=/api/v1/C103/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/recuperaciones/{id}/aprobar
+
+            # Rechazar recuperacion
+            - id: C104
+              uri: ${MS_RECUPERACIONES_URL:http://localhost:8091}
+              predicates:
+                - Path=/api/v1/C104/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/recuperaciones/{id}/rechazar
+
+            # Reporte de ventas y rendimiento
+            - id: C110
+              uri: ${MS_REPORTES_URL:http://localhost:8092}
+              predicates:
+                - Path=/api/v1/C110
+                - Method=GET
+              filters:
+                - SetPath=/api/v1/reportes
+
