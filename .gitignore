@@ -1,1 +1,11 @@
-﻿**/target/
+# Compilados de Maven
+target/
+
+# Editores
+.idea/
+*.iml
+.vscode/
+
+# Registros
+logs/
+*.log

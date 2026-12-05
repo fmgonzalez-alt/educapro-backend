@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<!--
+		Proyecto agregador: permite compilar y probar los 13 modulos con un solo comando
+		desde la carpeta backend:   mvnw test    /    mvnw package -DskipTests
+		Cada microservicio sigue siendo independiente (su propio pom, puerto y despliegue).
+	-->
+	<groupId>com.educapro</groupId>
+	<artifactId>educapro-backend</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<packaging>pom</packaging>
+	<name>EducaPro - Backend (microservicios)</name>
+	<modules>
+		<module>api-gateway</module>
+		<module>ms-auth</module>
+		<module>ms-usuarios</module>
+		<module>ms-cursos</module>
+		<module>ms-docentes</module>
+		<module>ms-matriculas</module>
+		<module>ms-pagos</module>
+		<module>ms-devoluciones</module>
+		<module>ms-calificaciones</module>
+		<module>ms-asistencia</module>
+		<module>ms-certificados</module>
+		<module>ms-recuperaciones</module>
+		<module>ms-reportes</module>
+	</modules>
+</project>
