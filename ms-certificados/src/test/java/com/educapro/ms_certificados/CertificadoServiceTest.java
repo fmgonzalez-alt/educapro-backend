@@ -55,4 +55,14 @@ class CertificadoServiceTest {
         assertTrue(service.eliminar(1L));
         verify(matriculaClient).cambiarEstado(10L, MatriculaClient.APROBADO);
     }
+
+    @Test
+    void reemitirCambiaElCodigoDeVerificacion() {
+        Certificado c = solicitud(); c.setIdCertificado(4L); c.setCodigoVerificacion("CERT-ANTIGUO");
+        when(repository.findById(4L)).thenReturn(Optional.of(c));
+        when(repository.save(any(Certificado.class))).thenAnswer(i -> i.getArgument(0));
+        Certificado r = service.reemitir(4L).orElseThrow();
+        assertNotEquals("CERT-ANTIGUO", r.getCodigoVerificacion());
+        assertTrue(r.getCodigoVerificacion().startsWith("CERT-"));
+    }
 }

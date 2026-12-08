@@ -83,7 +83,8 @@ La traducción está en `api-gateway/src/main/resources/application.yml`.
 | `C091` | GET | ms-certificados | Mis certificados |
 | `C092/{codigo}` | GET | ms-certificados | Verificar certificado |
 | `C093` | POST | ms-certificados | Emitir certificado |
-| `C094/{id}` | DELETE | ms-certificados | Eliminar certificado |
+| `C094/{id}` | DELETE | ms-certificados | Eliminar (revocar) certificado |
+| `C095/{id}` | PUT | ms-certificados | Reemitir certificado (nuevo código) |
 | `C100` | GET | ms-recuperaciones | Listar recuperaciones |
 | `C101` | GET | ms-recuperaciones | Mis recuperaciones |
 | `C102` | POST | ms-recuperaciones | Solicitar recuperacion |
@@ -98,7 +99,7 @@ La traducción está en `api-gateway/src/main/resources/application.yml`.
 - **Anulación con devolución:** 100% si la matrícula aún no comienza, 50% si está en curso, 0% si el efectivo nunca se pagó.
 - **Recuperación:** un curso reprobado permite solicitar recuperación; el administrador la aprueba (vuelve a En curso) o la rechaza.
 - **Panel administrador:** CRUD de cursos, CRUD de usuarios, **docentes (carga académica: máx. 4 cursos activos y 160 horas)**, matrículas (vender, cambiar estado, confirmar pago, anular, recuperaciones, eliminar) y **reporte de ventas y rendimiento**.
-- **Panel docente:** notas (POST/PUT/DELETE, promedio y estado automáticos), asistencia (POST/PUT/DELETE) y emisión de certificados.
+- **Panel docente:** notas (POST/PUT/DELETE, promedio y estado automáticos), asistencia (POST/PUT/DELETE) y certificados (emitir POST, reemitir PUT, revocar DELETE).
 - **Portal estudiante:** progreso, % de asistencia, estado de pago, certificados, anulación y solicitud de recuperación.
 - **Seguridad:** JWT + roles ADMIN / DOCENTE / ESTUDIANTE en backend (Spring Security) y frontend (rutas protegidas).
 
@@ -121,8 +122,8 @@ La traducción está en `api-gateway/src/main/resources/application.yml`.
 
 | Rol | Correo | Contraseña |
 |---|---|---|
-| ADMIN | admin@educapro.cl | Admin2026 |
-| DOCENTE | jlopez@educapro.cl (y mgonzalez, csoto, lperez, arodriguez) | Docente2026 |
+| ADMIN | admin@educapro.cl | admin123 |
+| DOCENTE | jlopez@educapro.cl | Docente123! |
 | ESTUDIANTE | estudiante@gmail.com | Alumno2026 |
 
 Las contraseñas del script se cifran con BCrypt automáticamente en el primer inicio de sesión.

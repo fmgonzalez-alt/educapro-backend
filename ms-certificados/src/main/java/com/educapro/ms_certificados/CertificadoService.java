@@ -35,6 +35,14 @@ public class CertificadoService {
         return guardado;
     }
 
+    /** Reemitir (PUT): genera un nuevo codigo de verificacion, por ejemplo si el anterior se extravio. */
+    public Optional<Certificado> reemitir(Long id) {
+        return repository.findById(id).map(cert -> {
+            cert.setCodigoVerificacion("CERT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+            return repository.save(cert);
+        });
+    }
+
     /** Al eliminar un certificado la matricula vuelve a Aprobado. */
     public boolean eliminar(Long id) {
         Optional<Certificado> c = repository.findById(id);

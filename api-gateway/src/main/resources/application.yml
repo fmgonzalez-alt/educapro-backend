@@ -452,6 +452,15 @@ spring:
               filters:
                 - SetPath=/api/v1/certificados/{id}
 
+            # Reemitir certificado (nuevo codigo de verificacion)
+            - id: C095
+              uri: ${MS_CERTIFICADOS_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/v1/C095/{id}
+                - Method=PUT
+              filters:
+                - SetPath=/api/v1/certificados/{id}
+
             # Listar recuperaciones
             - id: C100
               uri: ${MS_RECUPERACIONES_URL:http://localhost:8091}

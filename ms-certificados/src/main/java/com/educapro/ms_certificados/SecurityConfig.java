@@ -42,6 +42,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/certificados/verificar/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/certificados").hasAnyRole("ADMIN", "DOCENTE")
                 .requestMatchers(HttpMethod.POST, "/api/v1/certificados/**").hasAnyRole("ADMIN", "DOCENTE")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/certificados/**").hasAnyRole("ADMIN", "DOCENTE")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/certificados/**").hasAnyRole("ADMIN", "DOCENTE")
                 .anyRequest().authenticated()
             )

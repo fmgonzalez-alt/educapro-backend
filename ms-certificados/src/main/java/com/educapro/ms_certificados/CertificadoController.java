@@ -37,6 +37,12 @@ public class CertificadoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.emitir(cert));
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Reemitir certificado: genera un nuevo codigo de verificacion (ADMIN/DOCENTE)")
+    public ResponseEntity<Certificado> reemitir(@PathVariable Long id) {
+        return service.reemitir(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Eliminar certificado (ADMIN/DOCENTE)")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
